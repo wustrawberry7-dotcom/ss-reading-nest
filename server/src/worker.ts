@@ -9,8 +9,10 @@ import { CloudSourceService } from "./services/cloud-source-service.js";
 import { ReadingService } from "./services/reading-service.js";
 import { handleSourceRoute } from "./source-routes.js";
 import { createStandaloneReaderResponse } from "./standalone-reader.js";
-import { R2SourceObjectStorage } from "./storage/r2-source-object-storage.js";
+import { KvSourceObjectStorage } from "./storage/kv-source-object-storage.js";
 import { getWorkerRoute } from "./worker-router.js";
+
+type WorkerEnv = Env & { SOURCES_KV?: KVNamespace };
 
 export default {
   async fetch(request, env, ctx): Promise<Response> {
@@ -36,8 +38,8 @@ export default {
 
     try {
       const repository = new D1ReadingRepository(env.DB);
-      const sourceService = env.SOURCES_BUCKET
-        ? new CloudSourceService(repository, new R2SourceObjectStorage(env.SOURCES_BUCKET))
+      const sourceService = env.SOURCES_KV
+        ? new CloudSourceService(repository, new KvSourceObjectStorage(env.SOURCES_KV))
         : undefined;
       if (route === "source") {
         const readingService = new ReadingService(repository);
@@ -95,4 +97,4 @@ export default {
       );
     }
   }
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<WorkerEnv>;
