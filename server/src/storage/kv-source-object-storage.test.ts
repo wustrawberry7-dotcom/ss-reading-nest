@@ -15,7 +15,8 @@ function createNamespace() {
           : new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
       values.set(key, bytes.slice().buffer);
     }),
-    get: vi.fn(async (key: string, type?: "text" | "arrayBuffer") => {
+    get: vi.fn(async (key: string, options?: "text" | "arrayBuffer" | { type: "text" | "arrayBuffer"; cacheTtl?: number }) => {
+      const type = typeof options === "string" ? options : options?.type;
       const value = values.get(key);
       if (value === undefined) return null;
       if (type === "text") {
