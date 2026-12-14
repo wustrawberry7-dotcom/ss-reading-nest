@@ -28,7 +28,7 @@ corepack pnpm@10.15.1 build
 ```bash
 corepack pnpm@10.15.1 --filter @ss/server exec wrangler login
 corepack pnpm@10.15.1 --filter @ss/server exec wrangler d1 create ss-reading-nest-db
-corepack pnpm@10.15.1 --filter @ss/server exec wrangler r2 bucket create ss-reading-nest-sources
+corepack pnpm@10.15.1 --filter @ss/server exec wrangler kv namespace create ss-reading-nest-sources
 ```
 
 把 D1 命令返回的 database ID 写入 `server/wrangler.jsonc`，替换：
@@ -37,7 +37,7 @@ corepack pnpm@10.15.1 --filter @ss/server exec wrangler r2 bucket create ss-read
 REPLACE_WITH_YOUR_D1_DATABASE_ID
 ```
 
-如果修改了数据库名或 bucket 名，也同步修改 Wrangler 配置。
+把 KV 命令返回的 namespace ID 写入 `server/wrangler.jsonc` 的 `kv_namespaces[0].id`，替换 `REPLACE_WITH_YOUR_KV_NAMESPACE_ID`。不要把真实 ID 提交到公开 GitHub。
 
 ## 4. 设置私密路径
 
@@ -53,7 +53,7 @@ openssl rand -hex 32
 corepack pnpm@10.15.1 --filter @ss/server exec wrangler secret put MCP_PATH_TOKEN
 ```
 
-不要把值写进 `.env.example`、`wrangler.jsonc`、Git commit、issue 或截图。
+不要把 token 写进 `.env.example`、`wrangler.jsonc`、Git commit、issue 或截图。
 
 ## 5. 应用迁移
 
@@ -61,7 +61,7 @@ corepack pnpm@10.15.1 --filter @ss/server exec wrangler secret put MCP_PATH_TOKE
 corepack pnpm@10.15.1 --filter @ss/server exec wrangler d1 migrations apply ss-reading-nest-db --remote
 ```
 
-当前 migration 会建立 `app_state` 表。真实数据由 Repository 以结构化 JSON 管理。
+当前 migration 会建立 `app_state` 表。真实数据由 Repository 以结构化 JSON 管理。KV 免费计划有 1 GB 存储、100,000 次每日读取、1,000 次每日写入和 25 MiB 单值上限；适配器按 8 MiB 分块，并且 KV 跨区域传播可能有短暂延迟。
 
 ## 6. 部署
 
@@ -116,7 +116,7 @@ https://<your-worker>.<your-subdomain>.workers.dev/mcp/<your-token>/ios-v4
 | iPhone ChatGPT | | | | | |
 | iPad ChatGPT | | | | | |
 
-灰色块表示宿主没有完成组件挂载。此时先检查工具 descriptor、resource URI 和 `resources/read`，不要先修改 D1/R2 数据。
+灰色块表示宿主没有完成组件挂载。此时先检查工具 descriptor、resource URI 和 `resources/read`，不要先修改 D1/KV 数据。
 
 ## 10. 更新与回退
 
@@ -127,7 +127,7 @@ https://<your-worker>.<your-subdomain>.workers.dev/mcp/<your-token>/ios-v4
 ## 11. 上线前安全清单
 
 - R2 bucket 为 private。
-- Git 中没有 `.env`、`.dev.vars`、D1/R2 导出或 Wrangler state。
+- Git 中没有 `.env`、`.dev.vars`、D1/KV 导出或 Wrangler state。
 - `MCP_PATH_TOKEN` 只存在于 Cloudflare secret。
 - 示例文本为原创或公共领域。
 - 没有把真实书名、正文、批注、聊天或阅读记录放入测试和文档。
