@@ -12,7 +12,7 @@ import {
 const NOW = "2026-06-24T00:00:00.000Z";
 
 describe("CloudSourceService", () => {
-  it("uploads novel text to R2 objects and stores only metadata in D1 state", async () => {
+  it("uploads novel text to private object storage and stores only metadata in D1 state", async () => {
     const { cloudSource, repository, storage, sessionId } = setup();
 
     const result = await cloudSource.uploadNovelSource({
@@ -29,7 +29,7 @@ describe("CloudSourceService", () => {
       paragraphCount: 1,
       cloudSync: {
         enabled: true,
-        provider: "r2",
+        provider: "kv",
         objectKey: `private/sources/${result.sourceManifest.sourceId}/source.txt`,
         manifestObjectKey: `private/sources/${result.sourceManifest.sourceId}/manifest.json`,
         uploadedAt: NOW,
