@@ -9,9 +9,9 @@ Before operating a shared or public service, add real authentication, authorizat
 ## Data boundaries
 
 - D1 stores reading metadata, progress, preferences, annotations, bookmarks, and records.
-- A private R2 bucket stores imported source text.
+- A private Workers KV namespace stores imported source text in bounded chunks.
 - IndexedDB is a device cache and is not the only recovery source.
-- Outbound bookshelf payloads remove internal R2 object keys.
+- Outbound bookshelf payloads remove internal KV object keys.
 - Full imported books must never be committed as fixtures or demos.
 
 ## Secret handling
@@ -21,7 +21,7 @@ Never commit:
 - `MCP_PATH_TOKEN`
 - Cloudflare API tokens or account credentials
 - real `wrangler.jsonc` database identifiers if they identify a private deployment
-- `.dev.vars`, `.env`, Wrangler state, database dumps, R2 exports, screenshots, or logs
+- `.dev.vars`, `.env`, Wrangler state, database dumps, KV exports, screenshots, or logs
 - user book text, annotations, chats, or reading history
 
 Set the MCP token with Wrangler:
@@ -31,7 +31,7 @@ openssl rand -hex 32
 pnpm --filter @ss/server exec wrangler secret put MCP_PATH_TOKEN
 ```
 
-Keep the R2 bucket private. This project does not require or generate a public R2 URL.
+Keep the KV namespace private to the Worker binding. This project does not expose a public object URL.
 
 ## Reporting a vulnerability
 

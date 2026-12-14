@@ -17,10 +17,10 @@
       "migrations_dir": "./migrations"
     }
   ],
-  "r2_buckets": [
+  "kv_namespaces": [
     {
-      "binding": "SOURCES_BUCKET",
-      "bucket_name": "ss-reading-nest-sources"
+      "binding": "SOURCES_KV",
+      "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
     }
   ],
   "rules": [

@@ -46,13 +46,13 @@ Vite 将 React、CSS 和运行时打包成单个 HTML。MCP 工具 descriptor �
 
 D1 使用一个 `app_state` 文档保存结构化数据库，包括 session、位置、偏好、划线想法、反应、书签和阅读记录。Repository 层负责读写与迁移，Service 层负责业务约束。
 
-### 私有 R2
+### 私有 Workers KV
 
-R2 保存完整正文和 source manifest。上传时计算 SHA-256、记录分段版本和数量；恢复时重新校验，避免正文与 metadata 错配。
+Workers KV 保存完整正文和 source manifest。正文按 8 MiB 分块写入（低于 KV 单值 25 MiB 上限），metadata 在所有分块写完后发布；恢复时重新校验 SHA-256、分段版本和数量，避免正文与 metadata 错配。
 
 ### IndexedDB
 
-IndexedDB 保存当前设备的正文和分段结果。它用于快速打开，不是唯一真相来源。缓存缺失时，UI 根据 source manifest 从 R2 恢复并重建缓存。
+IndexedDB 保存当前设备的正文和分段结果。它用于快速打开，不是唯一真相来源。缓存缺失时，UI 根据 source manifest 从 KV 恢复并重建缓存。
 
 ## 4. 打开小书房的完整链路
 
@@ -94,12 +94,12 @@ sequenceDiagram
 2. TXT/Markdown 标准化换行；EPUB 提取章节正文。
 3. 共享分段器生成阅读单元。
 4. Worker 创建 session。
-5. 正文与 manifest 写入私人 R2。
+5. 正文与 manifest 分块写入私人 KV namespace。
 6. 元数据和阅读状态写入 D1。
 7. 当前设备写入 IndexedDB。
 8. 以 `sessionId` 为单位刷新整个书架集合。
 
-恢复流程与导入相反：D1 提供 source manifest，R2 返回正文，校验 hash 和分段数量后重建 IndexedDB。
+恢复流程与导入相反：D1 提供 source manifest，KV 返回正文，校验 hash 和分段数量后重建 IndexedDB。
 
 ## 6. 共读链路
 
@@ -107,7 +107,7 @@ sequenceDiagram
 
 1. UI 发送简短、自然的共读请求。
 2. 模型调用 `read_shared_page_context`。
-3. 工具从 R2 取当前页，从 D1 取该页保存的想法。
+3. 工具从 KV 取当前页，从 D1 取该页保存的想法。
 4. 工具返回结构化上下文和“不复述全文”的响应策略。
 5. 模型围绕用户想法回复。
 
@@ -126,13 +126,13 @@ sequenceDiagram
 
 ## 8. 隐私边界
 
-`SourceManifest` 在服务端内部包含 R2 `objectKey` 与 `manifestObjectKey`。`sanitizeBookshelfBundle()` 会在书架离开内部边界前移除它们。
+`SourceManifest` 在服务端内部包含 KV `objectKey` 与 `manifestObjectKey`。`sanitizeBookshelfBundle()` 会在书架离开内部边界前移除它们。
 
-正文只通过私有 R2 和受控 source route 流动。公开仓库、日志、模型摘要和普通书架响应都不应该包含完整正文。
+正文只通过私有 KV namespace 和受控 source route 流动。公开仓库、日志、模型摘要和普通书架响应都不应该包含完整正文。
 
 ## 9. 为什么不做成公共托管服务
 
-当前设计有一个 D1、一个 R2 bucket 和一个随机路径 token，没有账户模型。它适合个人部署；直接让陌生人共用会缺少：
+当前设计有一个 D1、一个 KV namespace 和一个随机路径 token，没有账户模型。KV 是最终一致性存储，跨区域可见性可能短暂延迟；阅读组件在当前设备仍通过本地 IndexedDB 和 `send_current_context` 提供即时阅读体验。它适合个人部署；直接让陌生人共用会缺少：
 
 - 用户认证与授权
 - 每用户数据隔离

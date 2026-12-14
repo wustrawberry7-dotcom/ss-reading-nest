@@ -86,7 +86,7 @@ describe("privacy boundary", () => {
     assertNoForbidden(JSON.stringify(deleteResult));
   });
 
-  it("keeps R2 object keys private and free of title, hash, filename, text, and URLs", () => {
+  it("keeps source object keys private and free of title, hash, filename, text, and URLs", () => {
     const sourceId = "opaque-source-id";
     const keys = [
       buildSourceObjectKey(sourceId),
@@ -99,12 +99,12 @@ describe("privacy boundary", () => {
     );
   });
 
-  it("keeps health and wrong private paths free of tokens, object keys, source text, and R2 details", async () => {
+  it("keeps health and wrong private paths free of tokens, object keys, source text, and storage details", async () => {
     const response = await request(createApp()).get("/health");
 
     expect(response.status).toBe(200);
     expect(JSON.stringify(response.body)).not.toMatch(
-      /private-token|objectKey|sourceText|SOURCES_BUCKET|R2|TASK8_NOVEL_SOURCE_SECRET/
+      /private-token|objectKey|sourceText|SOURCES_BUCKET|SOURCES_KV|R2|KV|TASK8_NOVEL_SOURCE_SECRET/
     );
     expect(getWorkerRoute(new URL("https://example.test/source/wrong/upload"), "private-token")).toBe(
       "not-found"
@@ -114,7 +114,7 @@ describe("privacy boundary", () => {
     );
   });
 
-  it("removes internal R2 keys from get_novel_bookshelf", async () => {
+  it("removes internal source object keys from get_novel_bookshelf", async () => {
     const handlers = new Map<string, () => Promise<unknown>>();
     const server = {
       registerTool: (name: string, _config: unknown, handler: () => Promise<unknown>) => {
@@ -138,7 +138,7 @@ describe("privacy boundary", () => {
     expect(serialized).not.toContain(TEST_MANIFEST_OBJECT_KEY);
   });
 
-  it("removes internal R2 keys from the standalone reader HTML", async () => {
+  it("removes internal source object keys from the standalone reader HTML", async () => {
     const url = new URL("https://example.test/reader/private-token");
     expect(getWorkerRoute(url, "private-token")).toBe("reader");
     const bookshelfSessions = [sanitizeBookshelfBundle(privateSessionBundle())];
@@ -160,7 +160,7 @@ describe("privacy boundary", () => {
     const readme = await readFile(new URL("../../README.md", import.meta.url), "utf8");
 
     expect(readme).toContain("v0.3.34");
-    expect(readme).toMatch(/R2[\s\S]*正文/);
+    expect(readme).toMatch(/KV[\s\S]*正文/);
     expect(readme).toMatch(/D1[\s\S]*metadata/);
     expect(readme).toMatch(/IndexedDB[\s\S]*加速缓存/);
     expect(readme).toContain("component-only");
@@ -246,7 +246,7 @@ function privateSessionBundle() {
         paragraphCount: 2,
         cloudSync: {
           enabled: true,
-          provider: "r2" as const,
+          provider: "kv" as const,
           objectKey: TEST_OBJECT_KEY,
           manifestObjectKey: TEST_MANIFEST_OBJECT_KEY,
           sizeBytes: 128,

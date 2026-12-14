@@ -28,7 +28,7 @@ export function normalizeNovelSourceText(sourceText: string): string {
 }
 
 function disabledCloudSync(): SourceManifest["cloudSync"] {
-  return { enabled: false, provider: "r2" };
+  return { enabled: false, provider: "kv" };
 }
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
