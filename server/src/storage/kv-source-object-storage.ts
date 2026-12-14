@@ -44,8 +44,8 @@ export class KvSourceObjectStorage implements SourceObjectStorage {
     const bytes = new Uint8Array(buffer);
     const chunkCount = Math.max(1, Math.ceil(bytes.byteLength / this.chunkSizeBytes));
 
-    // Write all chunks before publishing metadata. Readers never see a manifest
-    // that points at chunks which have not finished uploading.
+    // Publish metadata after all chunk writes complete in the writer's location.
+    // KV remains eventually consistent across regions.
     for (let index = 0; index < chunkCount; index += 1) {
       const start = index * this.chunkSizeBytes;
       const end = Math.min(start + this.chunkSizeBytes, bytes.byteLength);
@@ -74,7 +74,7 @@ export class KvSourceObjectStorage implements SourceObjectStorage {
 
     const chunks = await Promise.all(
       Array.from({ length: metadata.chunkCount }, (_, index) =>
-        this.namespace.get(this.chunkKey(key, index), "arrayBuffer", { cacheTtl: 30 })
+        this.namespace.get(this.chunkKey(key, index), { type: "arrayBuffer", cacheTtl: 30 })
       )
     );
     if (chunks.some((chunk) => chunk === null)) {
@@ -131,7 +131,7 @@ export class KvSourceObjectStorage implements SourceObjectStorage {
   }
 
   private async readMetadata(key: string): Promise<StoredObjectMetadata | null> {
-    const raw = await this.namespace.get(this.metadataKey(key), "text", { cacheTtl: 30 });
+    const raw = await this.namespace.get(this.metadataKey(key), { type: "text", cacheTtl: 30 });
     if (raw === null) return null;
 
     let value: unknown;
@@ -168,6 +168,7 @@ function isStoredObjectMetadata(value: unknown): value is StoredObjectMetadata {
     Number.isSafeInteger(metadata.chunkSizeBytes) &&
     (metadata.chunkSizeBytes ?? 0) >= 1 &&
     (metadata.chunkSizeBytes ?? Infinity) <= MAX_KV_VALUE_SIZE_BYTES &&
+    metadata.chunkCount === Math.max(1, Math.ceil((metadata.sizeBytes ?? 0) / (metadata.chunkSizeBytes ?? 1))) &&
     (metadata.contentType === undefined || typeof metadata.contentType === "string")
   );
 }
