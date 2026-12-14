@@ -126,7 +126,7 @@ https://<your-worker>.<your-subdomain>.workers.dev/mcp/<your-token>/ios-v4
 
 ## 11. 上线前安全清单
 
-- R2 bucket 为 private。
+- KV namespace 只绑定到本 Worker，不创建公开对象 URL。
 - Git 中没有 `.env`、`.dev.vars`、D1/KV 导出或 Wrangler state。
 - `MCP_PATH_TOKEN` 只存在于 Cloudflare secret。
 - 示例文本为原创或公共领域。
